@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoVisión · Reciclaje en clase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1210; --panel:#141b18; --panel2:#1a2420; --line:#26332d;
+    --text:#e8efe9; --muted:#8ea197; --accent:#3ddc84;
+    --ok:#3ddc84; --bad:#ff5d5d; --unk:#c9a227;
+    --plastico:#f5c518; --papel:#2f7fe0; --rechazo:#8a8f98;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Space Grotesk",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;
+       background-image:radial-gradient(circle at 15% -10%,#1d3a2b55 0,transparent 45%),radial-gradient(circle at 110% 120%,#16304a44 0,transparent 40%)}
+  .mono{font-family:"JetBrains Mono",monospace}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:10px;background:conic-gradient(var(--plastico) 0 33%,var(--papel) 0 66%,var(--rechazo) 0);
+        display:grid;place-items:center;font-size:20px}
+  .logo span{background:var(--bg);width:26px;height:26px;border-radius:7px;display:grid;place-items:center}
+  .brand h1{font-size:20px;letter-spacing:-.3px}
+  .brand p{font-size:12px;color:var(--muted)}
+  .model-badge{font-size:12px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--unk)}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+
+  main{display:grid;grid-template-columns:280px minmax(0,1fr) 320px;gap:20px;padding:20px 28px;max-width:1600px;margin:0 auto}
+  @media (max-width:1150px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:12px;font-weight:500}
+  .stack{display:flex;flex-direction:column;gap:20px}
+
+  /* Tabs de fuente */
+  .tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:var(--panel2);padding:5px;border-radius:11px}
+  .tab{border:0;background:transparent;color:var(--muted);padding:10px 4px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+  .tab.active{background:var(--accent);color:#06210f;font-weight:700}
+
+  /* Selector de papelera */
+  .bins{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bin{border:2px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:12px 10px;cursor:pointer;
+       font:inherit;text-align:left;transition:.15s;position:relative;overflow:hidden}
+  .bin:hover{border-color:#3a4b43}
+  .bin .ico{font-size:22px;display:block;margin-bottom:4px}
+  .bin .lbl{font-size:13px;font-weight:600;display:block}
+  .bin .sub{font-size:11px;color:var(--muted);display:block}
+  .bin::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--c,var(--accent))}
+  .bin.active{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 14%,var(--panel2))}
+
+  .slider-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .check{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px;color:var(--muted);cursor:pointer}
+  .check input{accent-color:var(--accent)}
+
+  /* Escenario */
+  .stage-wrap{display:flex;flex-direction:column;gap:14px}
+  .verdict{border-radius:var(--radius);padding:16px 20px;display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:var(--panel);transition:.2s}
+  .verdict .big{font-size:30px}
+  .verdict h3{font-size:19px}
+  .verdict p{font-size:13px;color:var(--muted)}
+  .verdict.ok{background:#123222;border-color:#2b7a4f}
+  .verdict.bad{background:#3a1616;border-color:#8a2f2f;animation:pulse 1.2s ease}
+  @keyframes pulse{0%{transform:scale(1)}30%{transform:scale(1.015)}100%{transform:scale(1)}}
+
+  .stage{position:relative;background:#080b0a;border:1px solid var(--line);border-radius:var(--radius);min-height:440px;
+         display:grid;place-items:center;overflow:hidden}
+  .stage canvas{max-width:100%;max-height:68vh;width:auto;height:auto;display:block;object-fit:contain}
+  .stage-wrap{min-width:0}
+  .drop{position:absolute;inset:14px;border:2px dashed #2d3c35;border-radius:12px;display:grid;place-items:center;text-align:center;
+        color:var(--muted);cursor:pointer;transition:.15s}
+  .drop.hover{border-color:var(--accent);background:#3ddc8410;color:var(--text)}
+  .drop .ico{font-size:44px;margin-bottom:10px}
+  .drop b{color:var(--text)}
+  .hud{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:11px;padding:5px 9px;border-radius:999px;background:#000a;border:1px solid #ffffff22;backdrop-filter:blur(4px)}
+  .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:5px;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 16px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px}
+  .btn:hover{border-color:#3a4b43}
+  .btn.primary{background:var(--accent);color:#06210f;border-color:var(--accent);font-weight:700}
+  .btn.danger{background:#3a1616;border-color:#8a2f2f}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  /* Detecciones */
+  .det{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--panel2);margin-bottom:7px;border-left:4px solid var(--unk)}
+  .det.ok{border-left-color:var(--ok)}
+  .det.bad{border-left-color:var(--bad)}
+  .det .n{font-weight:600;font-size:14px}
+  .det .m{font-size:12px;color:var(--muted)}
+  .det .r{margin-left:auto;font-size:20px}
+  .empty{color:var(--muted);font-size:13px;padding:10px 0}
+  #dets{max-height:430px;overflow:auto}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--panel2);border-radius:10px;padding:12px;text-align:center}
+  .stat .v{font-size:24px;font-weight:700}
+  .stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .bar{height:8px;border-radius:99px;background:#3a1616;overflow:hidden;margin-top:12px}
+  .bar div{height:100%;background:var(--ok);width:0;transition:width .4s}
+
+  .history{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
+  .h-item{display:flex;gap:10px;align-items:center;font-size:12px;background:var(--panel2);border-radius:9px;padding:6px}
+  .h-item img{width:54px;height:40px;object-fit:cover;border-radius:6px}
+  .h-item .t{color:var(--muted)}
+
+  .classes{display:flex;flex-wrap:wrap;gap:5px;max-height:180px;overflow:auto}
+  .cls{font-size:11px;padding:4px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+  .cls.unk{border-color:var(--unk);color:var(--unk)}
+  .warn{font-size:12px;color:var(--unk);margin-top:10px;line-height:1.4}
+  .note{font-size:12px;color:var(--muted);line-height:1.5}
+  input[type=file]{display:none}
+  /* ---- modo contador ---- */
+  body.modo-contador .solo-normal{display:none!important}
+  body:not(.modo-contador) .solo-contador{display:none!important}
+  .stage canvas.marcando{cursor:crosshair}
+  .bocas{display:flex;flex-direction:column;gap:10px}
+  .boca{background:var(--panel2);border-radius:12px;padding:12px 14px;border-left:5px solid var(--c)}
+  .boca .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .boca .top b{font-size:15px}
+  .boca .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .boca .nums div{background:#0006;border-radius:8px;padding:6px 0}
+  .boca .nums .v{font-size:20px;font-weight:700}
+  .boca .nums .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .boca .stk{font-size:11px;color:var(--muted);margin-top:7px}
+  .pend{font-size:11px;padding:3px 8px;border-radius:99px;background:#c9a22733;color:var(--unk);border:1px solid var(--unk);animation:blink 1s infinite}
+  .boca.flash{animation:flash .9s ease}
+  @keyframes flash{0%{box-shadow:0 0 0 0 var(--c)}30%{box-shadow:0 0 0 4px var(--c)}100%{box-shadow:none}}
+  .log{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto;font-size:12px}
+  .log div{background:var(--panel2);border-radius:8px;padding:6px 9px;border-left:3px solid var(--line)}
+  .log .correcto{border-left-color:var(--ok)}
+  .log .incorrecto{border-left-color:var(--bad)}
+  .log .t{color:var(--muted);font-family:"JetBrains Mono",monospace;margin-right:6px}
+  .param{margin-bottom:14px}
+  .param .note{margin-top:4px}
+  .pasos{display:flex;gap:6px;margin-top:8px}
+  .paso{flex:1;height:6px;border-radius:99px;background:var(--line)}
+  .paso.ok{background:var(--c)}
+  a.btn{text-decoration:none}
+  .gallery{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .gallery img{height:74px;border-radius:8px;cursor:pointer;border:2px solid transparent;opacity:.85;transition:.15s;flex:none}
+  .gallery img:hover{opacity:1;border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo"><span>♻️</span></div>
+    <div>
+      <h1>EcoVisión</h1>
+      <p>Reciclaje en clase · ¿Está cada residuo en su papelera?</p>
+    </div>
+  </div>
+  <div class="model-badge mono"><span class="dot" id="modelDot"></span><span id="modelName">Cargando modelo…</span></div>
+</header>
+
+<main>
+  <!-- ================= IZQUIERDA ================= -->
+  <aside class="stack">
+    <section class="panel">
+      <h2>Fuente</h2>
+      <div class="tabs">
+        <button class="tab active" data-mode="image">🖼️ Imagen</button>
+        <button class="tab" data-mode="video">🎞️ Vídeo</button>
+        <button class="tab" data-mode="camera">📷 Cámara</button>
+        <button class="tab" data-mode="contador">🎯 Contador</button>
+      </div>
+    </section>
+
+    <section class="panel solo-normal">
+      <h2>¿Qué papelera estás grabando?</h2>
+      <div class="bins" id="bins"></div>
+      <p class="note" style="margin-top:10px">En <b>Automático</b> el modelo localiza las papeleras y mira dentro de cuál cae cada residuo.</p>
+    </section>
+
+    <section class="panel solo-normal">
+      <h2>Ajustes</h2>
+      <div class="slider-row"><span>Confianza mínima</span><span class="mono" id="confVal">0.35</span></div>
+      <input type="range" id="conf" min="0.05" max="0.95" step="0.05" value="0.35">
+      <label class="check"><input type="checkbox" id="showLabels" checked> Mostrar etiquetas en las cajas</label>
+      <label class="check"><input type="checkbox" id="showBins" checked> Dibujar papeleras detectadas</label>
+    </section>
+
+    <section class="panel solo-contador">
+      <h2>Parámetros del contador</h2>
+      <div class="param">
+        <div class="slider-row"><span>Separación entre líneas</span><span class="mono" id="cSepV">30 px</span></div>
+        <input type="range" id="cSep" min="8" max="100" step="1" value="30">
+      </div>
+      <div class="param">
+        <div class="slider-row"><span>Umbral (empezar a seguir)</span><span class="mono" id="cUmbV">0.50</span></div>
+        <input type="range" id="cUmb" min="0.05" max="1" step="0.05" value="0.50">
+      </div>
+      <div class="param">
+        <div class="slider-row"><span>Mantener (seguir siguiendo)</span><span class="mono" id="cManV">0.35</span></div>
+        <input type="range" id="cMan" min="0.05" max="1" step="0.05" value="0.35">
+      </div>
+      <p class="note">Mantener ≤ Umbral. Un residuo empieza a seguirse con confianza ≥ umbral y se sigue mientras siga por encima de «mantener».</p>
+    </section>
+
+    <section class="panel solo-contador">
+      <h2>Cómo funciona</h2>
+      <p class="note">
+        1. Marca en la imagen la <b>boca de cada papelera</b> con dos clics (izquierda y derecha), en orden
+        <b style="color:#3cb4ff">azul</b>, <b style="color:#ffe132">amarilla</b> y <b style="color:#f0f0f0">negra</b>.<br>
+        2. Encima aparece una <b>línea fina</b>. Un residuo cuenta como <b>ENTRADA</b> cuando cruza hacia abajo la fina y después la gruesa.
+        Si vuelve a subir, cuenta como <b>SALIDA</b>.<br>
+        3. Cada papelera lleva sus correctos e incorrectos, y todo se guarda en un <b>CSV</b>.
+      </p>
+    </section>
+
+    <section class="panel solo-normal">
+      <h2>Clases del modelo</h2>
+      <div class="classes" id="classes"></div>
+      <div class="warn" id="classWarn"></div>
+    </section>
+  </aside>
+
+  <!-- ================= CENTRO ================= -->
+  <section class="stage-wrap">
+    <div class="verdict solo-contador" id="cntBanner"></div>
+    <div class="verdict solo-normal" id="verdict">
+      <div class="big">👀</div>
+      <div><h3>Esperando una imagen</h3><p>Sube una foto, un vídeo o activa la cámara apuntando a la papelera.</p></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="canvas"></canvas>
+      <div class="drop" id="drop">
+        <div><div class="ico">📥</div><b>Arrastra aquí una foto</b><br>o haz clic para elegirla</div>
+      </div>
+      <div class="hud" id="hud"></div>
+    </div>
+
+    <div class="controls" id="controls"></div>
+    <section class="panel solo-normal" id="exPanel" style="display:none">
+      <h2>Fotos de nuestro dataset · haz clic para probar</h2>
+      <div class="gallery" id="gallery"></div>
+    </section>
+    <input type="file" id="fileImg" accept="image/*">
+    <input type="file" id="fileVid" accept="video/*">
+    <video id="video" playsinline muted style="display:none"></video>
+  </section>
+
+  <!-- ================= DERECHA ================= -->
+  <aside class="stack">
+    <section class="panel solo-contador">
+      <h2>Papeleras</h2>
+      <div class="bocas" id="bocas"></div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><div class="v" id="cOk" style="color:var(--ok)">0</div><div class="k">Bien</div></div>
+        <div class="stat"><div class="v" id="cBad" style="color:var(--bad)">0</div><div class="k">Mal</div></div>
+        <div class="stat"><div class="v" id="cPct">–</div><div class="k">Acierto</div></div>
+      </div>
+    </section>
+    <section class="panel solo-contador">
+      <h2>Registro de eventos</h2>
+      <div class="log" id="cLog"><div class="empty" style="border:0;background:none">Todavía no hay eventos.</div></div>
+      <p class="note mono" id="cCsv" style="margin-top:10px;word-break:break-all"></p>
+    </section>
+    <section class="panel solo-normal">
+      <h2>Detecciones</h2>
+      <div id="dets"><div class="empty">Nada todavía.</div></div>
+    </section>
+
+    <section class="panel solo-normal">
+      <h2>Sesión</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="sOk" style="color:var(--ok)">0</div><div class="k">Bien</div></div>
+        <div class="stat"><div class="v" id="sBad" style="color:var(--bad)">0</div><div class="k">Mal</div></div>
+        <div class="stat"><div class="v" id="sPct">–</div><div class="k">Acierto</div></div>
+      </div>
+      <div class="bar"><div id="sBar"></div></div>
+    </section>
+
+    <section class="panel solo-normal">
+      <h2>Historial</h2>
+      <div class="history" id="history"><div class="empty">Las capturas aparecerán aquí.</div></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+/* ============================================================ estado */
+const S = {
+  mode: "image", bin: "auto", conf: 0.35,
+  info: null, last: null, image: null,
+  running: false, busy: false, stream: null, raf: null,
+  fps: 0, frames: 0, fpsT: performance.now(),
+  stats: { ok: 0, bad: 0 },
+};
+const $ = id => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d"), video = $("video");
+const binName = b => S.info?.bins?.[b]?.nombre ?? b;
+const binColor = b => S.info?.bins?.[b]?.color ?? "#3ddc84";
+const binIcon = b => S.info?.bins?.[b]?.icono ?? "📍";
+
+/* ============================================================ info del modelo */
+fetch("/api/info").then(r => r.json()).then(info => {
+  S.info = info;
+  $("modelDot").classList.add("on");
+  $("modelName").textContent = info.model;
+  S.conf = info.default_conf; $("conf").value = S.conf; $("confVal").textContent = S.conf.toFixed(2);
+
+  // botones de papelera
+  const opts = [["auto", { nombre: "Automático", icono: "🤖", color: "#3ddc84" }, "La detecta el modelo"],
+                ...Object.entries(info.bins).map(([k, b]) => [k, b, "Fijar a mano"])];
+  $("bins").innerHTML = opts.map(([k, b, sub]) => {
+    const [t1, t2] = b.nombre.split(" · ");
+    return `<button class="bin ${k === S.bin ? "active" : ""}" data-bin="${k}" style="--c:${b.color}">
+      <span class="ico">${b.icono}</span><span class="lbl">${t1}</span><span class="sub">${t2 || sub}</span></button>`;
+  }).join("");
+  document.querySelectorAll(".bin").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".bin").forEach(x => x.classList.remove("active"));
+    b.classList.add("active"); S.bin = b.dataset.bin;
+    if (S.mode === "image" && S.image) analyzeImage();
+  });
+
+  // clases
+  $("classes").innerHTML = info.classes.map(c => {
+    const tag = c.kind === "papelera" ? "📍" : c.bin ? binIcon(c.bin) : "?";
+    const tip = c.kind === "papelera" ? "papelera" : c.bin ? "va en " + binName(c.bin) : "sin asignar";
+    return `<span class="cls ${c.kind === "desconocido" ? "unk" : ""}" title="${tip}">${tag} ${c.name}</span>`;
+  }).join("");
+  const unk = info.classes.filter(c => c.kind === "desconocido");
+  $("classWarn").innerHTML = unk.length ? `⚠️ ${unk.length} clase(s) sin papelera asignada (config.py).` : "";
+
+  // galería
+  if (info.examples.length) {
+    $("exPanel").style.display = "block";
+    $("gallery").innerHTML = info.examples.map(u => `<img src="${u}" loading="lazy">`).join("");
+    $("gallery").querySelectorAll("img").forEach(im => im.onclick = () => {
+      if (S.mode !== "image") setMode("image");
+      loadImage(im.src);
+    });
+  }
+}).catch(() => { $("modelName").textContent = "Sin conexión con el servidor"; });
+
+/* ============================================================ controles */
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => setMode(t.dataset.mode));
+$("conf").oninput = e => { S.conf = +e.target.value; $("confVal").textContent = S.conf.toFixed(2); };
+$("conf").onchange = () => { if (S.mode === "image" && S.image) analyzeImage(); };
+$("showLabels").onchange = $("showBins").onchange = () => redraw();
+
+function setMode(mode) {
+  stopLive();
+  S.mode = mode; S.last = null; S.image = null;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+  canvas.width = canvas.height = 0;
+  $("hud").innerHTML = ""; renderDets(null); setVerdict(null);
+  const drop = $("drop");
+  document.body.classList.toggle("modo-contador", mode === "contador");
+  canvas.classList.remove("marcando");
+  drop.style.display = mode === "camera" ? "none" : "grid";
+  drop.querySelector("b").textContent = mode === "image" ? "Arrastra aquí una foto"
+    : mode === "contador" ? "Arrastra aquí un vídeo o pulsa «Usar cámara»" : "Arrastra aquí un vídeo";
+  if (mode === "contador") initContador();
+  renderControls();
+}
+
+function renderControls() {
+  const c = $("controls");
+  if (S.mode === "contador") { renderControlsContador(c); return; }
+  if (S.mode === "image") {
+    c.innerHTML = `<button class="btn primary" id="bPick">📁 Elegir imagen</button>
+                   <button class="btn" id="bCap" ${S.last ? "" : "disabled"}>📌 Guardar en historial</button>`;
+    $("bPick").onclick = () => $("fileImg").click();
+  } else if (S.mode === "video") {
+    c.innerHTML = `<button class="btn primary" id="bPick">📁 Elegir vídeo</button>
+                   <button class="btn" id="bPlay" ${video.src ? "" : "disabled"}>${S.running ? "⏸ Pausar" : "▶️ Reproducir"}</button>
+                   <button class="btn" id="bCap" ${S.last ? "" : "disabled"}>📸 Capturar</button>`;
+    $("bPick").onclick = () => $("fileVid").click();
+    $("bPlay").onclick = () => S.running ? pauseVideo() : playVideo();
+  } else {
+    c.innerHTML = S.running
+      ? `<button class="btn danger" id="bCam">⏹ Parar cámara</button><button class="btn" id="bCap">📸 Capturar</button>`
+      : `<button class="btn primary" id="bCam">📷 Activar cámara</button>`;
+    $("bCam").onclick = () => S.running ? stopLive() : startCamera();
+  }
+  const cap = $("bCap"); if (cap) cap.onclick = capture;
+}
+
+/* ============================================================ archivos */
+const drop = $("drop");
+drop.onclick = () => (S.mode === "image" ? $("fileImg") : $("fileVid")).click();
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("hover"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("hover"); }));
+drop.addEventListener("drop", ev => {
+  const f = ev.dataTransfer.files[0]; if (!f) return;
+  if (f.type.startsWith("video") && S.mode === "contador") cntVideo(f);
+  else if (f.type.startsWith("video")) { if (S.mode !== "video") setMode("video"); loadVideo(f); }
+  else { if (S.mode !== "image") setMode("image"); loadImage(f); }
+});
+$("fileImg").onchange = e => e.target.files[0] && loadImage(e.target.files[0]);
+$("fileVid").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  S.mode === "contador" ? cntVideo(f) : loadVideo(f);
+  e.target.value = "";
+};
+
+function loadImage(src) {
+  const img = new Image();
+  img.onload = () => { S.image = img; drop.style.display = "none"; analyzeImage(); };
+  img.src = typeof src === "string" ? src : URL.createObjectURL(src);
+}
+
+async function analyzeImage() {
+  canvas.width = S.image.naturalWidth; canvas.height = S.image.naturalHeight;
+  ctx.drawImage(S.image, 0, 0);
+  setVerdict("loading");
+  const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.92));
+  S.last = await predict(blob);
+  redraw(); onResult(S.last); renderControls();
+}
+
+/* ============================================================ vídeo / cámara */
+function loadVideo(file) {
+  stopLive();
+  video.srcObject = null; video.src = URL.createObjectURL(file); video.loop = true;
+  video.onloadeddata = () => { drop.style.display = "none"; playVideo(); };
+}
+function playVideo() { video.play(); startLoop(); }
+function pauseVideo() { video.pause(); S.running = false; cancelAnimationFrame(S.raf); renderControls(); }
+
+async function startCamera() {
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "environment" }, audio: false });
+  } catch (e) { alert("No se pudo acceder a la cámara: " + e.message); return; }
+  video.removeAttribute("src"); video.srcObject = S.stream; await video.play();
+  startLoop();
+}
+
+function startLoop() {
+  S.running = true; S.last = null; renderControls();
+  const off = document.createElement("canvas");
+  const tick = () => {
+    if (!S.running) return;
+    if (video.videoWidth) {
+      if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; }
+      redraw();
+      if (!S.busy) {           // un frame cada vez: no se acumulan peticiones
+        S.busy = true;
+        off.width = 640; off.height = Math.round(640 * video.videoHeight / video.videoWidth);
+        off.getContext("2d").drawImage(video, 0, 0, off.width, off.height);
+        off.toBlob(async b => {
+          try { S.last = await predict(b); onResult(S.last, true); countFps(); } catch (e) {}
+          S.busy = false;
+        }, "image/jpeg", 0.8);
+      }
+    }
+    S.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function stopLive() {
+  S.running = false; cancelAnimationFrame(S.raf);
+  if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+  video.pause();
+  if (S.mode === "camera") { canvas.width = canvas.height = 0; $("hud").innerHTML = ""; }
+  renderControls();
+}
+
+function countFps() {
+  S.frames++;
+  const now = performance.now();
+  if (now - S.fpsT > 1000) { S.fps = S.frames * 1000 / (now - S.fpsT); S.frames = 0; S.fpsT = now; }
+}
+
+/* ============================================================ API */
+async function predict(blob) {
+  const fd = new FormData();
+  fd.append("image", blob, "frame.jpg"); fd.append("bin", S.bin); fd.append("conf", S.conf);
+  const r = await fetch("/api/predict", { method: "POST", body: fd });
+  if (!r.ok) throw new Error((await r.json()).error);
+  return r.json();
+}
+
+/* ============================================================ dibujo */
+function redraw() {
+  if (S.mode === "image") { if (!S.image) return; ctx.drawImage(S.image, 0, 0); }
+  else if (video.videoWidth) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  if (!S.last) return;
+  const W = canvas.width, H = canvas.height, lw = Math.max(2, W / 320), fs = Math.max(13, W / 55);
+  ctx.font = `700 ${fs}px "Space Grotesk", sans-serif`;
+  const draw = (d, color, label, dashed) => {
+    const [x1, y1, x2, y2] = [d.box[0] * W, d.box[1] * H, d.box[2] * W, d.box[3] * H];
+    ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.setLineDash(dashed ? [lw * 4, lw * 3] : []);
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1); ctx.setLineDash([]);
+    if (!$("showLabels").checked) return;
+    const tw = ctx.measureText(label).width + fs * 0.8, th = fs * 1.5;
+    const ty = y1 - th < 0 ? y1 : y1 - th;
+    ctx.fillStyle = color; ctx.fillRect(x1 - lw / 2, ty, tw, th);
+    ctx.fillStyle = "#0b0f0d"; ctx.fillText(label, x1 + fs * 0.4, ty + fs * 1.08);
+  };
+  if ($("showBins").checked) S.last.bins.forEach(b => draw(b, binColor(b.bin), `📍 ${b.name} ${(b.conf * 100) | 0}%`, true));
+  S.last.items.forEach(d => {
+    const color = d.correct === true ? "#3ddc84" : d.correct === false ? "#ff5d5d" : "#c9a227";
+    const mark = d.correct === true ? "✔" : d.correct === false ? "✘" : "?";
+    draw(d, color, `${mark} ${d.name} ${(d.conf * 100) | 0}%`);
+  });
+}
+
+/* ============================================================ resultados */
+function onResult(res, live = false) {
+  renderDets(res); setVerdict(res);
+  const hud = [];
+  if (live) hud.push(`<span class="chip"><span class="live-dot"></span>EN DIRECTO · ${S.fps.toFixed(1)} fps</span>`);
+  hud.push(`<span class="chip mono">${res.ms} ms</span>`);
+  if (res.selected_bin) hud.push(`<span class="chip" style="border-color:${binColor(res.selected_bin)}">${binIcon(res.selected_bin)} ${binName(res.selected_bin)} · manual</span>`);
+  else hud.push(`<span class="chip">🤖 auto · ${res.bins.length} papelera${res.bins.length === 1 ? "" : "s"} detectada${res.bins.length === 1 ? "" : "s"}</span>`);
+  $("hud").innerHTML = hud.join("");
+}
+
+function renderDets(res) {
+  const el = $("dets");
+  if (!res || !res.items.length) { el.innerHTML = `<div class="empty">${res ? "No se ha detectado ningún residuo." : "Nada todavía."}</div>`; return; }
+  el.innerHTML = res.items.map(d => {
+    const cls = d.correct === true ? "ok" : d.correct === false ? "bad" : "";
+    const where = d.in_bin ? `en <b style="color:${binColor(d.in_bin)}">${binName(d.in_bin)}</b>` : "";
+    const note = d.in_bin_source === "más cercana" ? " (la más cercana)" : "";
+    let msg;
+    if (d.correct === true) msg = `Bien: está ${where}${note}`;
+    else if (d.correct === false) msg = `Está ${where}${note} → debería ir a <b style="color:${binColor(d.expected_bin)}">${binName(d.expected_bin)}</b>`;
+    else if (!d.expected_bin) msg = "Clase sin papelera asignada";
+    else msg = `Va a ${binName(d.expected_bin)} · no se ve ninguna papelera`;
+    return `<div class="det ${cls}"><div><div class="n">${d.name}</div><div class="m">${msg} · ${(d.conf * 100).toFixed(0)}%</div></div>
+            <div class="r">${d.correct === true ? "✅" : d.correct === false ? "❌" : "❔"}</div></div>`;
+  }).join("");
+}
+
+function setVerdict(res) {
+  const v = $("verdict");
+  let cls = "", ico = "👀", t = "Esperando una imagen", p = "Sube una foto, un vídeo o activa la cámara apuntando a la papelera.";
+  if (res === "loading") { ico = "⏳"; t = "Analizando…"; p = "YOLO está buscando residuos."; }
+  else if (res) {
+    const s = res.summary;
+    if (!s.total) { ico = "🫙"; t = "No se ve ningún residuo"; p = "Prueba a acercar la cámara o a bajar la confianza mínima."; }
+    else if (s.wrong) { cls = "bad"; ico = "🚨"; t = `¡Ojo! ${s.wrong} residuo${s.wrong > 1 ? "s" : ""} en la papelera equivocada`;
+      p = res.items.filter(d => d.correct === false).map(d => `${d.name} → ${binName(d.expected_bin)}`).join(" · "); }
+    else if (s.correct) { cls = "ok"; ico = "🌱"; t = "¡Bien reciclado!"; p = `${s.correct} residuo${s.correct > 1 ? "s" : ""} en la papelera correcta${s.unknown ? ` (${s.unknown} sin verificar)` : ""}.`; }
+    else if (!res.bins.length) {
+      const cnt = {}; res.items.forEach(d => cnt[d.name] = (cnt[d.name] || 0) + 1);
+      ico = "🧭"; t = "Residuos: " + Object.entries(cnt).map(([k, n]) => `${n} ${k}`).join(", ");
+      p = "No se ve ninguna papelera en la imagen. Elige a mano cuál es para comprobar si están bien tirados.";
+    }
+    else { ico = "❔"; t = "No se puede verificar"; p = "Las clases detectadas no tienen papelera asignada."; }
+  }
+  if (v.className !== "verdict solo-normal " + cls || v.dataset.t !== t) {
+    v.className = "verdict solo-normal " + cls; v.dataset.t = t;
+    v.innerHTML = `<div class="big">${ico}</div><div><h3>${t}</h3><p>${p}</p></div>`;
+  }
+}
+
+/* ============================================================ historial y estadísticas */
+function addStats(res) {
+  S.stats.ok += res.summary.correct; S.stats.bad += res.summary.wrong;
+  const tot = S.stats.ok + S.stats.bad;
+  $("sOk").textContent = S.stats.ok; $("sBad").textContent = S.stats.bad;
+  $("sPct").textContent = tot ? Math.round(100 * S.stats.ok / tot) + "%" : "–";
+  $("sBar").style.width = tot ? (100 * S.stats.ok / tot) + "%" : 0;
+}
+
+function capture() {
+  if (!S.last) return;
+  const res = S.last;
+  addStats(res);
+  const thumb = document.createElement("canvas");
+  thumb.width = 160; thumb.height = Math.round(160 * canvas.height / canvas.width);
+  thumb.getContext("2d").drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  const h = $("history"); if (h.querySelector(".empty")) h.innerHTML = "";
+  const s = res.summary, time = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const div = document.createElement("div"); div.className = "h-item";
+  div.innerHTML = `<img src="${thumb.toDataURL("image/jpeg", .7)}"><div><div>${s.wrong ? "❌" : s.correct ? "✅" : "❔"} ${s.correct} bien · ${s.wrong} mal</div>
+                   <div class="t">${time} · ${res.selected_bin ? binName(res.selected_bin) : "automático"}</div></div>`;
+  h.prepend(div);
+}
+
+/* ============================================================ CONTADOR DE DOS LÍNEAS */
+const CUBOS_UI = [["Azul", "#3cb4ff"], ["Amarilla", "#ffe132"], ["Negra", "#f0f0f0"]];
+const C = { id: null, ancho: 800, puntos: [], listas: false, det: [], estado: null, eventos: [] };
+
+async function initContador() {
+  if (!C.id) {
+    try {
+      const j = await (await fetch("/api/contador/sesion", { method: "POST" })).json();
+      C.id = j.id; C.ancho = j.ancho_proceso; C.estado = j;
+    } catch (e) { alert("No se pudo crear la sesión del contador."); }
+  }
+  renderCnt(); renderControls();
+}
+
+const cntP = () => ({ sep: +$("cSep").value, umb: +$("cUmb").value, man: +$("cMan").value });
+function syncParams(src) {
+  let { sep, umb, man } = cntP();
+  if (man > umb) { if (src === "cUmb") $("cMan").value = man = umb; else $("cUmb").value = umb = man; }
+  $("cSepV").textContent = sep + " px"; $("cUmbV").textContent = umb.toFixed(2); $("cManV").textContent = man.toFixed(2);
+  if (!S.running) cntDraw();
+}
+["cSep", "cUmb", "cMan"].forEach(id => $(id).oninput = () => syncParams(id));
+
+function renderControlsContador(c) {
+  const hayVideo = !S.stream && video.getAttribute("src");
+  c.innerHTML = `
+    <button class="btn ${S.stream ? "danger" : "primary"}" id="cCam">${S.stream ? "⏹ Parar cámara" : "📷 Usar cámara"}</button>
+    <button class="btn" id="cVid">📁 Usar vídeo</button>
+    ${hayVideo ? `<button class="btn" id="cPlay">${video.paused || video.ended ? "▶️ Reproducir" : "⏸ Pausar"}</button>` : ""}
+    <button class="btn" id="cUndo" ${C.puntos.length && !C.listas ? "" : "disabled"}>↩️ Deshacer punto</button>
+    <button class="btn danger" id="cReset" ${C.id ? "" : "disabled"}>🔄 Reiniciar (R)</button>
+    ${C.id ? `<a class="btn" href="/api/contador/csv/${C.id}" download>⬇️ Descargar CSV</a>` : ""}`;
+  $("cCam").onclick = () => S.stream ? stopLive() : cntCamara();
+  $("cVid").onclick = () => $("fileVid").click();
+  if ($("cPlay")) $("cPlay").onclick = () => {
+    if (video.paused || video.ended) { video.play(); if (!S.running) cntStart(); } else video.pause();
+    setTimeout(renderControls, 50);
+  };
+  $("cUndo").onclick = () => { C.puntos.pop(); renderCnt(); renderControls(); if (!S.running) cntDraw(); };
+  $("cReset").onclick = cntReiniciar;
+}
+
+async function cntCamara() {
+  stopLive();
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+  } catch (e) { alert("No se pudo acceder a la cámara: " + e.message); return; }
+  video.removeAttribute("src"); video.srcObject = S.stream; await video.play();
+  cntStart();
+}
+
+function cntVideo(file) {
+  stopLive();
+  video.srcObject = null; video.loop = false; video.src = URL.createObjectURL(file);
+  video.onloadeddata = () => { video.play(); cntStart(); };
+  video.onended = () => renderControls();
+}
+
+function cntStart() {
+  drop.style.display = "none";
+  S.running = true; S.busy = false; renderControls(); renderCnt();
+  const off = document.createElement("canvas");
+  const tick = () => {
+    if (!S.running) return;
+    if (video.videoWidth) {
+      const pw = Math.min(video.videoWidth, C.ancho), ph = Math.round(video.videoHeight * pw / video.videoWidth);
+      if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+      if (C.listas && !S.busy && !video.paused && !video.ended) {
+        S.busy = true;
+        off.width = pw; off.height = ph;
+        off.getContext("2d").drawImage(video, 0, 0, pw, ph);
+        off.toBlob(async b => {
+          try { await cntFrame(b); countFps(); } catch (e) { console.log(e); }
+          S.busy = false;
+        }, "image/jpeg", 0.85);
+      }
+      cntDraw();
+    }
+    S.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function cntFrame(blob) {
+  const { sep, umb, man } = cntP();
+  const fd = new FormData();
+  fd.append("image", blob, "frame.jpg"); fd.append("id", C.id);
+  fd.append("separacion", sep); fd.append("umbral", umb); fd.append("mantener", man);
+  const r = await fetch("/api/contador/frame", { method: "POST", body: fd });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+  C.det = j.detecciones; C.estado = j;
+  if (j.eventos.length) {
+    j.eventos.forEach(e => C.eventos.unshift(e));
+    C.eventos = C.eventos.slice(0, 200);
+    j.eventos.forEach(e => {
+      const i = CUBOS_UI.findIndex(c => c[0] === e.papelera);
+      const card = document.querySelectorAll(".boca")[i];
+      if (card) { card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
+    });
+  }
+  $("hud").innerHTML = `<span class="chip"><span class="live-dot"></span>${S.stream ? "CÁMARA" : "VÍDEO"} · ${S.fps.toFixed(1)} fps</span>
+                        <span class="chip mono">${j.ms} ms</span>`;
+  renderCnt();
+}
+
+function lineasLocales() {
+  const out = [];
+  for (let i = 0; i + 1 < C.puntos.length; i += 2) {
+    const [a, b] = [C.puntos[i], C.puntos[i + 1]].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    out.push([a, b]);
+  }
+  return out;
+}
+
+function cntDraw() {
+  if (!canvas.width) return;
+  if (video.videoWidth) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const sep = cntP().sep, W = canvas.width;
+  // detecciones (solo las que superan el umbral, como en el script)
+  ctx.font = `700 ${Math.max(12, W / 60)}px "Space Grotesk", sans-serif`;
+  if (C.listas) C.det.filter(d => d.fuerte).forEach(d => {
+    const [x1, y1, x2, y2] = [d.box[0] * W, d.box[1] * canvas.height, d.box[2] * W, d.box[3] * canvas.height];
+    ctx.strokeStyle = "#3cff3c"; ctx.lineWidth = 2; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.fillStyle = "#3cff3c"; ctx.fillText(`${d.name} ${Math.round(d.conf * 100)}%`, x1, Math.max(14, y1 - 4));
+  });
+  // líneas
+  lineasLocales().forEach(([a, b], i) => {
+    const col = CUBOS_UI[i][1];
+    const pend = C.estado?.bocas?.[i]?.pendiente;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.lineWidth = 1; ctx.setLineDash(pend ? [] : [6, 4]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1] - sep); ctx.lineTo(b[0], b[1] - sep); ctx.stroke(); ctx.setLineDash([]);
+    if (pend) { ctx.fillStyle = col + "33"; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+                ctx.lineTo(b[0], b[1] - sep); ctx.lineTo(a[0], a[1] - sep); ctx.fill(); }
+  });
+  // punto suelto (primer extremo de la línea que se está marcando)
+  if (C.puntos.length % 2) {
+    const [x, y] = C.puntos[C.puntos.length - 1];
+    ctx.fillStyle = CUBOS_UI[(C.puntos.length - 1) >> 1][1];
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+  }
+}
+
+canvas.addEventListener("click", async ev => {
+  if (S.mode !== "contador" || C.listas || !canvas.width || C.puntos.length >= 6) return;
+  const r = canvas.getBoundingClientRect();
+  const x = Math.round((ev.clientX - r.left) * canvas.width / r.width);
+  const y = Math.round((ev.clientY - r.top) * canvas.height / r.height);
+  if (C.puntos.length % 2 && Math.abs(x - C.puntos[C.puntos.length - 1][0]) < 15) return;
+  C.puntos.push([x, y]);
+  if (C.puntos.length === 6) {
+    const resp = await fetch("/api/contador/lineas", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                       body: JSON.stringify({ id: C.id, puntos: C.puntos }) });
+    const j = await resp.json();
+    if (!resp.ok) { alert(j.error); C.puntos.pop(); }
+    else { C.listas = true; C.estado = j; }
+  }
+  renderCnt(); renderControls(); if (!S.running) cntDraw();
+});
+
+async function cntReiniciar() {
+  if (!C.id) return;
+  const j = await (await fetch("/api/contador/reiniciar", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                           body: JSON.stringify({ id: C.id }) })).json();
+  C.puntos = []; C.listas = false; C.det = []; C.estado = j;
+  C.eventos.unshift({ segundo: "", papelera: "", evento: "REINICIO", clase: "", tipo: "" });
+  renderCnt(); renderControls(); if (!S.running) cntDraw();
+}
+
+document.addEventListener("keydown", e => {
+  if (S.mode === "contador" && (e.key === "r" || e.key === "R") && e.target.tagName !== "INPUT") cntReiniciar();
+});
+
+function renderCnt() {
+  canvas.classList.toggle("marcando", S.mode === "contador" && !C.listas);
+  // banner
+  const b = $("cntBanner");
+  const n = Math.floor(C.puntos.length / 2), medio = C.puntos.length % 2;
+  const pasos = CUBOS_UI.map(([, col], i) => `<div class="paso ${i < n ? "ok" : ""}" style="--c:${col}"></div>`).join("");
+  if (!canvas.width) {
+    b.className = "verdict solo-contador";
+    b.innerHTML = `<div class="big">🎯</div><div><h3>Contador por dos líneas</h3><p>Activa la cámara o elige un vídeo grabado de las papeleras.</p></div>`;
+  } else if (!C.listas) {
+    const [nom, col] = CUBOS_UI[Math.min(n, 2)];
+    b.className = "verdict solo-contador";
+    b.innerHTML = `<div class="big">👆</div><div style="flex:1"><h3>Marca la boca de la papelera <span style="color:${col}">${nom}</span></h3>
+      <p>Haz clic en el extremo ${medio ? "<b>derecho</b>" : "<b>izquierdo</b>"} de la línea gruesa · orden: azul, amarilla, negra</p>
+      <div class="pasos">${pasos}</div></div>`;
+  } else {
+    const ult = C.eventos.find(e => e.tipo);
+    const cls = ult ? (ult.tipo === "correcto" ? "ok" : "bad") : "";
+    b.className = "verdict solo-contador " + cls;
+    b.innerHTML = `<div class="big">${ult ? (ult.tipo === "correcto" ? "🌱" : "🚨") : "👀"}</div>
+      <div><h3>${C.estado?.ultimo ?? "Esperando residuos"}</h3><p>Líneas marcadas. Pulsa <b>R</b> o «Reiniciar» para volver a marcarlas.</p></div>`;
+  }
+  // tarjetas
+  const bocas = C.estado?.bocas ?? [];
+  $("bocas").innerHTML = bocas.map((bo, i) => `
+    <div class="boca" style="--c:${CUBOS_UI[i][1]}">
+      <div class="top"><b style="color:${CUBOS_UI[i][1]}">${bo.nombre} <span style="color:var(--muted);font-weight:400;font-size:12px">· ${bo.correcta}</span></b>
+        ${bo.pendiente ? `<span class="pend">pendiente ${bo.pendiente}</span>` : ""}</div>
+      <div class="nums">
+        <div><div class="v" style="color:var(--ok)">${bo.correctos}</div><div class="k">Correctos</div></div>
+        <div><div class="v" style="color:var(--bad)">${bo.incorrectos}</div><div class="k">Incorrectos</div></div>
+        <div><div class="v">${bo.total}</div><div class="k">Total</div></div>
+      </div>
+      <div class="stk">${Object.entries(bo.stock).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ") || "vacía"}</div>
+    </div>`).join("");
+  const ok = bocas.reduce((a, x) => a + x.correctos, 0), bad = bocas.reduce((a, x) => a + x.incorrectos, 0);
+  $("cOk").textContent = ok; $("cBad").textContent = bad;
+  $("cPct").textContent = ok + bad ? Math.round(100 * ok / (ok + bad)) + "%" : "–";
+  // registro
+  $("cLog").innerHTML = C.eventos.length ? C.eventos.map(e => e.evento === "REINICIO"
+      ? `<div><span class="t">—</span><b>REINICIO</b></div>`
+      : `<div class="${e.tipo}"><span class="t">${e.segundo}s</span><b>${e.papelera}</b> · ${e.evento} / ${e.clase}</div>`).join("")
+    : `<div class="empty" style="border:0;background:none">Todavía no hay eventos.</div>`;
+  $("cCsv").textContent = C.estado?.csv ? "📄 registros/" + C.estado.csv : "";
+}
+
+setMode("image");
+</script>
+</body>
+</html>

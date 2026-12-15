@@ -1,0 +1,20 @@
+﻿segundo;papelera;evento;clase;correctos;incorrectos;total
+32.38;Negra;PENDIENTE ENTRADA;envases;0;0;0
+33.35;Negra;ENTRADA;envases;0;1;1
+36.95;Negra;PENDIENTE SALIDA;envases;0;1;1
+37.13;Negra;SALIDA;envases;0;0;0
+41.48;Amarilla;PENDIENTE ENTRADA;envases;0;0;0
+41.67;Amarilla;ENTRADA;envases;1;0;1
+57.23;Amarilla;PENDIENTE SALIDA;envases;1;0;1
+57.41;Amarilla;SALIDA;envases;0;0;0
+63.88;Amarilla;PENDIENTE ENTRADA;envases;0;0;0
+64.08;Amarilla;ENTRADA;envases;1;0;1
+69.38;Amarilla;PENDIENTE SALIDA;envases;1;0;1
+69.56;Amarilla;SALIDA;envases;0;0;0
+76.76;Azul;PENDIENTE ENTRADA;envases;0;1;1
+76.76;Azul;ENTRADA;envases;0;1;1
+84.17;Azul;PENDIENTE SALIDA;envases;0;1;1
+84.37;Azul;SALIDA;envases;0;0;0
+87.52;Amarilla;PENDIENTE ENTRADA;envases;0;0;0
+88.32;Amarilla;CANCELADO: deteccion perdida;envases;0;0;0
+105.06;;REINICIO;;0;0;0
